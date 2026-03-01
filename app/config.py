@@ -21,6 +21,10 @@ class Settings(BaseSettings):
 
     # Runner
     max_runners: int = 8
+    max_concurrent_tasks_per_user: int = 3  # max tasks running simultaneously per user (queue)
+
+    # Redis (used for priority queue & idempotency)
+    redis_url: str = "redis://localhost:6379/0"
 
     # Proxy pool
     proxy_check_interval: int = 300  # seconds between proxy health checks

@@ -15,7 +15,8 @@ class Spider(Base, TimestampMixin):
     project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id", ondelete="SET NULL"))
     cmd: Mapped[str] = mapped_column(String(512), default="python main.py")
     param: Mapped[str | None] = mapped_column(String(512))
-    spider_type: Mapped[str] = mapped_column(String(16), default="script")  # script | headless
     description: Mapped[str | None] = mapped_column(Text)
     etl_config: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     use_proxy: Mapped[bool] = mapped_column(default=False)  # 是否启用代理池代理
+    # Optional linked account; cookies injected into subprocess env at runtime
+    account_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.id", ondelete="SET NULL"), nullable=True)

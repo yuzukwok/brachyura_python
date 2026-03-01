@@ -4,7 +4,6 @@
       <h2>{{ spider.name }}</h2>
       <div style="display:flex;gap:8px">
         <el-button type="success" @click="handleRun">运行</el-button>
-        <!-- 文件上传：支持 .py 单文件和 .zip 包 -->
         <el-upload :show-file-list="false" :before-upload="handleUpload" accept=".zip,.py,.txt,.json,.yml,.yaml,.sh,.cfg,.toml">
           <el-button>上传文件</el-button>
         </el-upload>
@@ -107,6 +106,7 @@
 
       <!-- ───── 数据 ETL Tab ───── -->
       <el-tab-pane label="数据 ETL" name="etl">
+
         <el-card shadow="never" style="max-width:650px">
           <template #header><span>自动 ETL 配置（任务完成后自动同步到外部 PostgreSQL）</span></template>
           <el-form :model="etlConfig" label-width="140px">
@@ -136,7 +136,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Folder, Document } from '@element-plus/icons-vue'

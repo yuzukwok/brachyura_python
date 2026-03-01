@@ -10,6 +10,9 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from fastapi import Header
+
+from app.core.idempotency import check_and_store, make_auto_key
 from app.core.process import cancel_task, subscribe_logs, unsubscribe_logs
 from app.core.security import get_current_user
 from app.database import get_db
@@ -53,13 +56,44 @@ async def get_task(task_id: int, db: AsyncSession = Depends(get_db), _=Depends(g
 
 
 @router.post("", response_model=TaskOut, status_code=status.HTTP_201_CREATED)
-async def create_task(body: TaskCreate, db: AsyncSession = Depends(get_db), _=Depends(get_current_user)):
+async def create_task(
+    body: TaskCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_user),
+    x_idempotency_key: str | None = Header(default=None, alias="X-Idempotency-Key"),
+):
     from app.models.spider import Spider
 
     spider = await db.get(Spider, body.spider_id)
     if not spider:
         raise HTTPException(status_code=404, detail="Spider not found")
-    task = await create_and_enqueue_task(db, spider, cmd=body.cmd, param=body.param)
+
+    # Resolve idempotency key: client-supplied or auto-generated
+    idem_key = x_idempotency_key or make_auto_key(
+        user_id=current_user.id,
+        spider_id=body.spider_id,
+        extra=f"{body.cmd}:{body.param}:{body.priority}",
+    )
+
+    # Phase 1: pre-check (before creating the task)
+    from app.core.queue import get_redis
+    import json
+    try:
+        r = get_redis()
+        redis_key = f"brachyura:idempotency:{idem_key}"
+        existing_raw = await r.get(redis_key)
+        if existing_raw:
+            existing_task_id = int(json.loads(existing_raw))
+            existing_task = await db.get(Task, existing_task_id)
+            if existing_task:
+                return existing_task
+    except Exception:
+        pass  # Redis unavailable, proceed normally
+
+    task = await create_and_enqueue_task(db, spider, cmd=body.cmd, param=body.param, priority=body.priority)
+
+    # Store idempotency entry after successful creation
+    await check_and_store(idem_key, task.id)
     return task
 
 

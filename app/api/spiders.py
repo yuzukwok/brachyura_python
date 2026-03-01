@@ -9,10 +9,12 @@ from io import BytesIO
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, status
+from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.core.idempotency import check_and_store, make_auto_key
 from app.core.security import get_current_user
 from app.database import get_db
 from app.models.spider import Spider
@@ -256,11 +258,31 @@ async def update_etl_config(
 # ── Run spider ──
 
 @router.post("/{spider_id}/run", response_model=dict)
-async def run_spider(spider_id: int, db: AsyncSession = Depends(get_db), _=Depends(get_current_user)):
+async def run_spider(
+    spider_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
     from app.services.task_service import create_and_enqueue_task
 
     spider = await db.get(Spider, spider_id)
     if not spider:
         raise HTTPException(status_code=404, detail="Spider not found")
+
+    # Auto idempotency: prevent double-clicking "Run" from creating duplicate tasks
+    idem_key = make_auto_key(user_id=current_user.id, spider_id=spider_id, extra="run")
+    from app.core.queue import get_redis
+    import json
+    try:
+        r = get_redis()
+        redis_key = f"brachyura:idempotency:{idem_key}"
+        existing_raw = await r.get(redis_key)
+        if existing_raw:
+            existing_task_id = int(json.loads(existing_raw))
+            return {"task_id": existing_task_id, "status": "pending", "idempotent": True}
+    except Exception:
+        pass
+
     task = await create_and_enqueue_task(db, spider)
-    return {"task_id": task.id, "status": task.status}
+    await check_and_store(idem_key, task.id)
+    return {"task_id": task.id, "status": task.status, "idempotent": False}

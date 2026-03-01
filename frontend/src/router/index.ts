@@ -23,6 +23,7 @@ const router = createRouter({
         { path: 'tasks/:id', name: 'TaskDetail', component: () => import('@/views/TaskDetail.vue'), meta: { title: '任务详情', hidden: true } },
         { path: 'schedules', name: 'Schedules', component: () => import('@/views/Schedules.vue'), meta: { title: '定时任务', icon: 'Timer' } },
         { path: 'proxies', name: 'Proxies', component: () => import('@/views/Proxies.vue'), meta: { title: '代理池', icon: 'Connection' } },
+        { path: 'accounts', name: 'Accounts', component: () => import('@/views/Accounts.vue'), meta: { title: '账号管理', icon: 'Key' } },
         { path: 'users', name: 'Users', component: () => import('@/views/Users.vue'), meta: { title: '用户', icon: 'User' } },
         { path: 'settings', name: 'Settings', component: () => import('@/views/SettingsView.vue'), meta: { title: '设置', icon: 'Setting' } },
       ],

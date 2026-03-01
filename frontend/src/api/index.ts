@@ -94,3 +94,11 @@ export const testNotification = (data: any) => request.post('/notifications/test
 // Spider ETL Config
 export const getSpiderETLConfig = (spiderId: number) => request.get(`/spiders/${spiderId}/etl-config`)
 export const updateSpiderETLConfig = (spiderId: number, data: any) => request.put(`/spiders/${spiderId}/etl-config`, data)
+
+// Accounts
+export const getAccounts = (params?: any) => request.get('/accounts', { params })
+export const getAccount = (id: number) => request.get(`/accounts/${id}`)
+export const createAccount = (data: any) => request.post('/accounts', data)
+export const updateAccount = (id: number, data: any) => request.put(`/accounts/${id}`, data)
+export const deleteAccount = (id: number) => request.delete(`/accounts/${id}`)
+export const markAccountExpired = (id: number) => request.post(`/accounts/${id}/mark-expired`)

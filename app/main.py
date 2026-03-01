@@ -9,7 +9,8 @@ from sqlalchemy import select
 
 from app.config import settings
 from app.core.proxy_pool import start_proxy_checker, start_proxy_fetcher, stop_proxy_checker
-from app.core.runner import shutdown_executor
+from app.core.queue import close_redis
+from app.core.runner import get_priority_runner, shutdown_executor
 from app.core.security import hash_password
 from app.database import async_session, engine
 from app.models import Base
@@ -40,12 +41,15 @@ async def lifespan(app: FastAPI):
     start_scheduler()
     start_proxy_checker()
     start_proxy_fetcher()
+    get_priority_runner().start()
     logger.info("Brachyura server started on %s:%d", settings.host, settings.port)
     yield
     # Shutdown
     stop_scheduler()
     stop_proxy_checker()
+    await get_priority_runner().stop()
     shutdown_executor()
+    await close_redis()
     await engine.dispose()
     logger.info("Brachyura server stopped")
 
@@ -66,6 +70,7 @@ app.add_middleware(
 )
 
 # Register routers
+from app.api.accounts import router as accounts_router
 from app.api.ai import router as ai_router
 from app.api.auth import router as auth_router
 from app.api.projects import router as projects_router
@@ -87,6 +92,7 @@ app.include_router(proxies_router)
 app.include_router(stats_router)
 app.include_router(ai_router)
 app.include_router(notifications_router)
+app.include_router(accounts_router)
 
 
 @app.get("/api/health")

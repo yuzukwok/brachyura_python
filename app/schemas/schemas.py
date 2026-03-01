@@ -73,10 +73,10 @@ class SpiderCreate(BaseModel):
     project_id: int | None = None
     cmd: str = "python main.py"
     param: str | None = None
-    spider_type: str = "script"
     description: str | None = None
     etl_config: ETLConfigSchema | None = None
     use_proxy: bool = False
+    account_id: int | None = None
 
 
 class SpiderUpdate(BaseModel):
@@ -84,10 +84,10 @@ class SpiderUpdate(BaseModel):
     project_id: int | None = None
     cmd: str | None = None
     param: str | None = None
-    spider_type: str | None = None
     description: str | None = None
     etl_config: ETLConfigSchema | None = None
     use_proxy: bool | None = None
+    account_id: int | None = None
 
 
 class SpiderOut(BaseModel):
@@ -96,10 +96,10 @@ class SpiderOut(BaseModel):
     project_id: int | None
     cmd: str
     param: str | None
-    spider_type: str
     description: str | None
     etl_config: ETLConfigSchema | None = None
     use_proxy: bool = False
+    account_id: int | None = None
     created_at: datetime | None
     model_config = {"from_attributes": True}
 
@@ -109,6 +109,7 @@ class TaskCreate(BaseModel):
     spider_id: int
     cmd: str | None = None
     param: str | None = None
+    priority: int = 0  # 0=normal, 1-10=elevated; higher runs sooner
 
 
 class TaskOut(BaseModel):
@@ -116,6 +117,7 @@ class TaskOut(BaseModel):
     spider_id: int
     status: str
     source: str
+    priority: int = 0
     cmd: str | None
     param: str | None
     pid: int | None
@@ -214,6 +216,41 @@ class ProxyImport(BaseModel):
     proxies: list[str]  # e.g. ["http://1.2.3.4:8080", "socks5://user:pass@5.6.7.8:1080"]
 
 
+# ── Account ──
+class AccountCreate(BaseModel):
+    name: str
+    platform: str
+    login_type: str = "cookie"
+    cookie_str: str | None = None
+    browser_state_path: str | None = None
+    status: str = "active"
+    notes: str | None = None
+
+
+class AccountUpdate(BaseModel):
+    name: str | None = None
+    platform: str | None = None
+    login_type: str | None = None
+    cookie_str: str | None = None
+    browser_state_path: str | None = None
+    status: str | None = None
+    notes: str | None = None
+
+
+class AccountOut(BaseModel):
+    id: int
+    name: str
+    platform: str
+    login_type: str
+    cookie_str: str | None = None
+    browser_state_path: str | None = None
+    status: str
+    notes: str | None = None
+    created_at: datetime | None
+    updated_at: datetime | None
+    model_config = {"from_attributes": True}
+
+
 # ── Setting ──
 class SettingOut(BaseModel):
     id: int
@@ -232,6 +269,7 @@ class AIAnalyzeRequest(BaseModel):
 
 class AIAnalyzeResponse(BaseModel):
     html: str
+    raw_html: str = ""
     title: str
     is_dynamic: bool
     hints: list[str]
@@ -249,6 +287,7 @@ class AIGenerateRequest(BaseModel):
     spider_type: str = "script"  # script | scrapy
     marks: list[ElementMark] = []
     is_dynamic: bool = False
+    page_html: str = ""  # pre-loaded HTML from analyze step
 
 class AIGenerateResponse(BaseModel):
     code: str
@@ -268,6 +307,18 @@ class AISaveRequest(BaseModel):
     code: str
     project_id: int | None = None
     description: str | None = None
+
+
+class AIExtractField(BaseModel):
+    name: str           # 字段键名，如 "title"
+    description: str    # 描述要提取的内容，如 "文章标题"
+
+
+class AIExtractRequest(BaseModel):
+    target_url: str
+    page_html: str
+    fields: list[AIExtractField]
+    instruction: str = ""  # 可选额外提取说明
 
 
 # ── Stats ──

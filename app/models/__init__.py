@@ -7,8 +7,9 @@ from app.models.schedule import Schedule
 from app.models.result import Result
 from app.models.proxy import Proxy
 from app.models.setting import Setting
+from app.models.account import Account
 
 __all__ = [
     "Base", "User", "Project", "Spider", "Task", "TaskLog",
-    "Schedule", "Result", "Proxy", "Setting",
+    "Schedule", "Result", "Proxy", "Setting", "Account",
 ]

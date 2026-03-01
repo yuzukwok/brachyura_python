@@ -15,6 +15,7 @@ class Task(Base, TimestampMixin):
     spider_id: Mapped[int] = mapped_column(ForeignKey("spiders.id", ondelete="CASCADE"), index=True)
     status: Mapped[str] = mapped_column(String(16), default="pending", index=True)  # pending|running|finished|error|cancelled
     source: Mapped[str] = mapped_column(String(16), default="manual")  # manual|scheduled
+    priority: Mapped[int] = mapped_column(Integer, default=0, index=True)  # 0=normal, higher=sooner
     cmd: Mapped[str | None] = mapped_column(String(512))
     param: Mapped[str | None] = mapped_column(String(512))
     pid: Mapped[int | None] = mapped_column(Integer)

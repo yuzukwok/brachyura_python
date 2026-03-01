@@ -103,12 +103,12 @@ def _trigger_spider(spider_id: int) -> None:
     sync_url = settings.db_url.replace("+asyncpg", "")
     engine = sqlalchemy.create_engine(sync_url, pool_pre_ping=True)
     with engine.connect() as conn:
-        row = conn.execute(sqlalchemy.text("SELECT id, cmd, spider_type, use_proxy FROM spiders WHERE id = :id"), {"id": spider_id}).fetchone()
+        row = conn.execute(sqlalchemy.text("SELECT id, cmd, use_proxy FROM spiders WHERE id = :id"), {"id": spider_id}).fetchone()
         if not row:
             logger.warning("Spider %d not found for scheduled run", spider_id)
             engine.dispose()
             return
-        _, cmd, spider_type, use_proxy = row
+        _, cmd, use_proxy = row
         result = conn.execute(
             sqlalchemy.text(
                 "INSERT INTO tasks (spider_id, cmd, status, source) "
@@ -123,7 +123,7 @@ def _trigger_spider(spider_id: int) -> None:
     # 仅在爬虫启用代理池时才获取代理
     proxy_url = _get_random_proxy_sync(sync_url) if use_proxy else None
 
-    submit_task(task_id=task_id, spider_id=spider_id, cmd=cmd, spider_type=spider_type, proxy_url=proxy_url)
+    submit_task(task_id=task_id, spider_id=spider_id, cmd=cmd, proxy_url=proxy_url)
     logger.info("Scheduled task %d created for spider %d", task_id, spider_id)
 
 
